@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0d111a">
+  <title>3D Animation AI Skill — Studio Inti</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three/build/three.module.js",
+      "three/addons/": "/vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">3D Studio</span>
+        <span id="dirtyDot" class="dirty-dot hidden" title="Perubahan belum disimpan"></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnUndo" class="icon-btn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <button id="btnRedo" class="icon-btn" type="button" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+        </button>
+        <button id="btnSaveTop" class="btn-save" type="button">Simpan</button>
+      </div>
+    </header>
+
+    <main id="viewport" class="viewport">
+      <canvas id="glCanvas" aria-label="Area preview 3D"></canvas>
+
+      <div class="hud-top-left">
+        <span id="selectionChip" class="hud-chip">Ketuk objek untuk memilih</span>
+      </div>
+
+      <div class="hud-top-right">
+        <button id="btnResetCam" class="hud-btn" type="button" title="Reset kamera">Reset</button>
+        <button id="btnFocusObj" class="hud-btn hidden" type="button" title="Fokus ke objek terpilih">Fokus</button>
+      </div>
+
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <div id="errorOverlay" class="error-overlay hidden" role="alert">
+        <div class="error-card">
+          <h2 id="errorTitle">Perlu Persiapan Three.js</h2>
+          <p id="errorMessage"></p>
+          <pre id="errorCode" class="error-code hidden"></pre>
+          <button id="btnErrorReload" class="btn-primary" type="button">Muat Ulang Halaman</button>
+        </div>
+      </div>
+    </main>
+
+    <section id="drawer" class="drawer state-medium" aria-label="Panel kontrol studio">
+      <div class="drawer-bar">
+        <div class="tab-group" role="tablist" aria-label="Menu studio">
+          <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="view">Tampilan</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="objects">Objek</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="project">Proyek</button>
+        </div>
+        <button id="btnDrawerHeight" class="drawer-toggle" type="button" title="Ubah tinggi panel" aria-label="Ubah tinggi panel">
+          <span id="drawerToggleLabel">Luas</span>
+        </button>
+      </div>
+
+      <div id="drawerBody" class="drawer-body">
+        <!-- TAB 1: TAMPILAN -->
+        <div id="tab-view" class="tab-panel active" role="tabpanel">
+          <div class="card">
+            <div class="card-title">Latar Belakang</div>
+            <div class="row-between">
+              <label class="control-label" for="bgColorInput">Warna Latar</label>
+              <div class="inline-row">
+                <input id="bgColorInput" type="color" value="#111827" class="color-input">
+                <span id="bgColorHex" class="mono-tag">#111827</span>
+              </div>
+            </div>
+            <div class="swatch-row" id="bgSwatches">
+              <button type="button" class="swatch" data-bg="#0b1120" style="background:#0b1120" aria-label="Biru malam"></button>
+              <button type="button" class="swatch" data-bg="#111827" style="background:#111827" aria-label="Abu gelap"></button>
+              <button type="button" class="swatch" data-bg="#1f2937" style="background:#1f2937" aria-label="Slate"></button>
+              <button type="button" class="swatch" data-bg="#dbeafe" style="background:#dbeafe" aria-label="Langit terang"></button>
+              <button type="button" class="swatch" data-bg="#f8fafc" style="background:#f8fafc" aria-label="Putih studio"></button>
+              <button type="button" class="swatch" data-bg="#00ff00" style="background:#00ff00" aria-label="Hijau chroma"></button>
+            </div>
+            <div class="toggle-grid">
+              <label class="switch-row">
+                <span>Transparan</span>
+                <input id="chkTransparent" type="checkbox">
+              </label>
+              <label class="switch-row">
+                <span>Grid Lantai</span>
+                <input id="chkGrid" type="checkbox" checked>
+              </label>
+              <label class="switch-row">
+                <span>Bayangan</span>
+                <input id="chkShadows" type="checkbox" checked>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Pencahayaan</div>
+            <div class="chip-grid" id="lightPresets">
+              <button type="button" class="chip-btn active" data-preset="studio">Studio</button>
+              <button type="button" class="chip-btn" data-preset="siang">Siang</button>
+              <button type="button" class="chip-btn" data-preset="malam">Malam</button>
+              <button type="button" class="chip-btn" data-preset="neon">Neon</button>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="sldKeyIntensity">Cahaya Utama</label>
+                <span id="valKeyIntensity" class="mono-val">2.40</span>
+              </div>
+              <input id="sldKeyIntensity" type="range" min="0" max="4" step="0.05" value="2.4">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="sldEnvIntensity">Pantulan Lingkungan</label>
+                <span id="valEnvIntensity" class="mono-val">0.65</span>
+              </div>
+              <input id="sldEnvIntensity" type="range" min="0" max="2" step="0.05" value="0.65">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="sldLightAzimuth">Arah Putar Lampu</label>
+                <span id="valLightAzimuth" class="mono-val">42°</span>
+              </div>
+              <input id="sldLightAzimuth" type="range" min="0" max="360" step="1" value="42">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="sldLightElevation">Tinggi Lampu</label>
+                <span id="valLightElevation" class="mono-val">52°</span>
+              </div>
+              <input id="sldLightElevation" type="range" min="10" max="85" step="1" value="52">
+            </div>
+
+            <div class="hint-text">1 jari putar kamera &middot; 2 jari cubit zoom &amp; geser &middot; ketuk objek untuk pilih.</div>
+          </div>
+        </div>
+
+        <!-- TAB 2: OBJEK -->
+        <div id="tab-objects" class="tab-panel" role="tabpanel">
+          <div class="card">
+            <div class="card-title">Tambah Bentuk Dasar</div>
+            <div class="shape-grid">
+              <button type="button" class="shape-btn" data-add="box">Kubus</button>
+              <button type="button" class="shape-btn" data-add="sphere">Bola</button>
+              <button type="button" class="shape-btn" data-add="cylinder">Tabung</button>
+              <button type="button" class="shape-btn" data-add="cone">Kerucut</button>
+              <button type="button" class="shape-btn" data-add="torus">Donat</button>
+              <button type="button" class="shape-btn" data-add="plane">Bidang</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row-between">
+              <div class="card-title no-margin">Daftar Objek</div>
+              <span id="objectCountBadge" class="mono-tag">0</span>
+            </div>
+            <div id="objectList" class="object-list"></div>
+          </div>
+
+          <div id="inspectorCard" class="card hidden">
+            <div class="row-between">
+              <div class="card-title no-margin">Edit Objek</div>
+              <div class="inline-row">
+                <button id="btnDuplicateObj" class="btn-mini" type="button">Duplikat</button>
+                <button id="btnDeleteObj" class="btn-mini danger" type="button">Hapus</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label for="objNameInput" class="control-label">Nama</label>
+              <input id="objNameInput" type="text" maxlength="40" class="text-input" placeholder="Nama objek">
+            </div>
+
+            <div class="toggle-grid compact">
+              <label class="switch-row">
+                <span>Tampil</span>
+                <input id="chkObjVisible" type="checkbox" checked>
+              </label>
+              <label class="switch-row">
+                <span>Lempar Bayangan</span>
+                <input id="chkObjCast" type="checkbox" checked>
+              </label>
+              <label class="switch-row">
+                <span>Terima Bayangan</span>
+                <input id="chkObjReceive" type="checkbox" checked>
+              </label>
+            </div>
+
+            <div class="sub-section">
+              <div class="row-between">
+                <span class="sub-title">Warna &amp; Material</span>
+                <div class="inline-row">
+                  <input id="objColorInput" type="color" value="#38bdf8" class="color-input">
+                  <span id="objColorHex" class="mono-tag">#38bdf8</span>
+                </div>
+              </div>
+              <div class="swatch-row" id="matSwatches">
+                <button type="button" class="swatch" data-color="#38bdf8" style="background:#38bdf8" aria-label="Biru"></button>
+                <button type="button" class="swatch" data-color="#f43f5e" style="background:#f43f5e" aria-label="Merah muda"></button>
+                <button type="button" class="swatch" data-color="#f59e0b" style="background:#f59e0b" aria-label="Amber"></button>
+                <button type="button" class="swatch" data-color="#10b981" style="background:#10b981" aria-label="Hijau"></button>
+                <button type="button" class="swatch" data-color="#e2e8f0" style="background:#e2e8f0" aria-label="Putih abu"></button>
+                <button type="button" class="swatch" data-color="#1e293b" style="background:#1e293b" aria-label="Gelap"></button>
+              </div>
+              <div class="chip-grid" id="matPresets">
+                <button type="button" class="chip-btn" data-mat="matte">Matte</button>
+                <button type="button" class="chip-btn" data-mat="plastik">Plastik</button>
+                <button type="button" class="chip-btn" data-mat="metal">Metal</button>
+                <button type="button" class="chip-btn" data-mat="transparan">Transparan</button>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-head">
+                  <label for="sldRoughness">Roughness (Kasar)</label>
+                  <span id="valRoughness" class="mono-val">0.35</span>
+                </div>
+                <input id="sldRoughness" type="range" min="0" max="1" step="0.01" value="0.35">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-head">
+                  <label for="sldMetalness">Metalness (Logam)</label>
+                  <span id="valMetalness" class="mono-val">0.18</span>
+                </div>
+                <input id="sldMetalness" type="range" min="0" max="1" step="0.01" value="0.18">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-head">
+                  <label for="sldOpacity">Opacity (Transparansi)</label>
+                  <span id="valOpacity" class="mono-val">1.00</span>
+                </div>
+                <input id="sldOpacity" type="range" min="0.1" max="1" step="0.02" value="1">
+              </div>
+            </div>
+
+            <div class="sub-section">
+              <div class="row-between">
+                <span class="sub-title">Posisi</span>
+                <button id="btnSnapFloor" class="btn-mini" type="button">Taruh di Lantai</button>
+              </div>
+              <div id="posControls" class="axis-grid"></div>
+            </div>
+
+            <div class="sub-section">
+              <div class="row-between">
+                <span class="sub-title">Putar (Derajat)</span>
+                <button id="btnResetRot" class="btn-mini" type="button">0°</button>
+              </div>
+              <div id="rotControls" class="axis-grid"></div>
+            </div>
+
+            <div class="sub-section">
+              <div class="row-between">
+                <span class="sub-title">Ukuran / Skala</span>
+                <label class="inline-check">
+                  <input id="chkUniformScale" type="checkbox" checked>
+                  <span>Kunci rasio</span>
+                </label>
+              </div>
+              <div id="scaleControls" class="axis-grid"></div>
+            </div>
+          </div>
+
+          <div id="emptyInspector" class="card empty-note">
+            Ketuk objek di area 3D atau pilih dari daftar di atas untuk mengatur warna, material, posisi, putar, dan ukuran.
+          </div>
+        </div>
+
+        <!-- TAB 3: PROYEK -->
+        <div id="tab-project" class="tab-panel" role="tabpanel">
+          <div class="card">
+            <div class="card-title">Simpan Proyek ke Termux</div>
+            <div class="field-row">
+              <label for="projectNameInput" class="control-label">Nama Proyek</label>
+              <input id="projectNameInput" type="text" maxlength="60" class="text-input" placeholder="Misal: mobil-sederhana">
+            </div>
+            <div class="btn-row">
+              <button id="btnSaveProject" class="btn-primary" type="button">Simpan Proyek</button>
+              <button id="btnNewProject" class="btn-secondary" type="button">Baru (Kosong)</button>
+            </div>
+            <div class="meta-line">
+              <span>Riwayat Undo: <strong id="historyInfo">1 / 1</strong></span>
+              <span>Skema: <strong>v1 JSON</strong></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row-between">
+              <div class="card-title no-margin">Proyek Tersimpan</div>
+              <button id="btnRefreshProjects" class="btn-mini" type="button">Muat Ulang</button>
+            </div>
+            <div id="projectList" class="project-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Cadangan / Kirim ke AI</div>
+            <div class="btn-row">
+              <button id="btnDownloadJson" class="btn-secondary" type="button">Download .json</button>
+              <label class="btn-secondary file-label" for="fileImportJson">Impor .json</label>
+              <input id="fileImportJson" type="file" accept=".json,application/json" hidden>
+            </div>
+            <div class="hint-text">Tahap 1 menyimpan semua tampilan, objek, dan posisi ke satu file <code>project.json</code>. Tahap 2 menambahkan timeline keyframe &amp; impor <code>.glb</code>; Tahap 3 menambahkan ekspor gambar/video.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function checkHealthBeforeBoot() {
+      var overlay = document.getElementById("errorOverlay");
+      var title = document.getElementById("errorTitle");
+      var message = document.getElementById("errorMessage");
+      var code = document.getElementById("errorCode");
+      var reloadBtn = document.getElementById("btnErrorReload");
+      if (reloadBtn) {
+        reloadBtn.addEventListener("click", function () { location.reload(); });
+      }
+      function showBootError(t, m, c) {
+        if (!overlay) return;
+        title.textContent = t;
+        message.textContent = m;
+        if (c) {
+          code.textContent = c;
+          code.classList.remove("hidden");
+        }
+        overlay.classList.remove("hidden");
+      }
+      fetch("/api/health", { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (info) {
+          if (!info.threeVendorReady) {
+            showBootError(
+              "Three.js Offline Belum Terpasang",
+              "Folder public/vendor/three belum ditemukan. Jalankan perintah ini di Termux sambil online, lalu muat ulang halaman:",
+              "npm install\nnpm start"
+            );
+          }
+        })
+        .catch(function () {
+          // Biarkan module boot menangani error koneksi lain
+        });
+      setTimeout(function () {
+        if (!window.__STUDIO_BOOTED__ && overlay && overlay.classList.contains("hidden")) {
+          showBootError(
+            "Gagal Memuat Modul 3D",
+            "Periksa apakah server Termux masih berjalan dan Three.js r186 sudah disalin dengan benar.",
+            "npm run setup:three\nnpm start"
+          );
+        }
+      }, 4500);
+    })();
+  </script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+node_modules/
+public/vendor/three/
+tmp/
+output/
+*.tmp
+.DS_Store

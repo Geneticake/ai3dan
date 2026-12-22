@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "id": "demo-studio",
+    "name": "Demo Studio",
+    "updatedAt": "2026-12-22T13:50:00.000Z"
+  },
+  "scene": {
+    "background": "#111827",
+    "transparent": false,
+    "showGrid": true,
+    "shadows": true,
+    "lightPreset": "studio",
+    "lighting": {
+      "keyColor": "#ffffff",
+      "keyIntensity": 2.4,
+      "azimuth": 42,
+      "elevation": 52,
+      "hemiSkyColor": "#dbeafe",
+      "hemiGroundColor": "#27272a",
+      "hemiIntensity": 0.9,
+      "rimColor": "#93c5fd",
+      "rimIntensity": 1.0,
+      "envIntensity": 0.65
+    }
+  },
+  "camera": {
+    "position": [
+      4.8,
+      3.2,
+      5.4
+    ],
+    "target": [
+      0,
+      0.75,
+      0
+    ],
+    "fov": 45
+  },
+  "objects": [
+    {
+      "id": "obj_demo_floor",
+      "name": "Alas Panggung",
+      "type": "cylinder",
+      "visible": true,
+      "castShadow": false,
+      "receiveShadow": true,
+      "position": [
+        0,
+        0.08,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        5.4,
+        0.16,
+        5.4
+      ],
+      "material": {
+        "color": "#1e293b",
+        "roughness": 0.88,
+        "metalness": 0.08,
+        "opacity": 1
+      }
+    },
+    {
+      "id": "obj_demo_cube",
+      "name": "Kubus Utama",
+      "type": "box",
+      "visible": true,
+      "castShadow": true,
+      "receiveShadow": true,
+      "position": [
+        -0.85,
+        0.66,
+        0.15
+      ],
+      "rotation": [
+        0,
+        22,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "material": {
+        "color": "#38bdf8",
+        "roughness": 0.35,
+        "metalness": 0.18,
+        "opacity": 1
+      }
+    },
+    {
+      "id": "obj_demo_sphere",
+      "name": "Bola Metalik",
+      "type": "sphere",
+      "visible": true,
+      "castShadow": true,
+      "receiveShadow": true,
+      "position": [
+        0.95,
+        0.71,
+        -0.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ],
+      "material": {
+        "color": "#f59e0b",
+        "roughness": 0.2,
+        "metalness": 0.88,
+        "opacity": 1
+      }
+    },
+    {
+      "id": "obj_demo_torus",
+      "name": "Cincin Aksen",
+      "type": "torus",
+      "visible": true,
+      "castShadow": true,
+      "receiveShadow": true,
+      "position": [
+        0.05,
+        1.38,
+        -1.05
+      ],
+      "rotation": [
+        12,
+        -18,
+        0
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        1.25
+      ],
+      "material": {
+        "color": "#f43f5e",
+        "roughness": 0.32,
+        "metalness": 0.45,
+        "opacity": 1
+      }
+    }
+  ],
+  "assets": [],
+  "animation": {
+    "duration": 5,
+    "fps": 30,
+    "speed": 1,
+    "tracks": {}
+  }
+}
